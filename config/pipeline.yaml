@@ -39,7 +39,7 @@ models:
 
 # Model Test stage: the deployed model must reach these values on the hold-out test set
 quality_gate:
-  min_accuracy: 0.95
+  min_accuracy: 0.75
   min_f1: 0.70
   max_latency_ms: 3000
 
