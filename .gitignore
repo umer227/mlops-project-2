@@ -39,3 +39,6 @@ docs/report/_img/
 .vscode/
 .idea/
 Thumbs.db
+
+# local MLflow stores
+*.db

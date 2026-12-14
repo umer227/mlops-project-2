@@ -1,0 +1,95 @@
+# Jenkins Configuration as Code (JCasC) for Project 2.
+# Applied at every start of the container p2-jenkins.
+jenkins:
+  systemMessage: "MLOps Project 2 - multibranch ML pipelines (dev / pre-prod / prod). Local demo, bound to 127.0.0.1."
+  numExecutors: 1
+  mode: NORMAL
+  # local demo only (UI published on 127.0.0.1): no login
+  securityRealm: none
+  authorizationStrategy: unsecured
+  globalNodeProperties:
+    - envVars:
+        env:
+          - key: MLFLOW_TRACKING_URI
+            value: "${MLFLOW_TRACKING_URI}"
+          - key: P2_NOTIFY_EMAIL
+            value: "${P2_NOTIFY_EMAIL}"
+          - key: P2_DATA_CACHE
+            value: "/var/jenkins_home/p2-cache/openml"
+          - key: P2_PID_DIR
+            value: "/var/jenkins_home/p2-pids"
+
+unclassified:
+  location:
+    url: "http://127.0.0.1:8092/"
+    adminAddress: "Jenkins P2 <jenkins-p2@mlops.local>"
+  # e-mail notifications (Mailer plugin) -> local SMTP catcher p2-mailpit
+  mailer:
+    smtpHost: "${SMTP_HOST}"
+    smtpPort: "${SMTP_PORT}"
+    charset: "UTF-8"
+  # Jenkins Shared Library, kept in the folder shared-library/ of the project repository
+  globalLibraries:
+    libraries:
+      - name: "p2-shared-lib"
+        defaultVersion: "main"
+        allowVersionOverride: true
+        implicit: false
+        includeInChangesets: false
+        retriever:
+          modernSCM:
+            libraryPath: "shared-library/"
+            scm:
+              git:
+                remote: "${P2_GIT_REPO}"
+
+# The multibranch pipeline job (Job DSL)
+jobs:
+  - script: |
+      multibranchPipelineJob('mlops-project-2') {
+        displayName('mlops-project-2 (multibranch)')
+        description('GitHub repo ${P2_GIT_REPO}. Branch dev -> dev pipeline, main -> pre-prod pipeline, tag release-* -> prod pipeline.')
+        branchSources {
+          branchSource {
+            source {
+              git {
+                id('p2-github')
+                remote('${P2_GIT_REPO}')
+                traits {
+                  gitBranchDiscovery()
+                  gitTagDiscovery()
+                  // only these heads become jobs: branches dev and main, tags release-*
+                  headWildcardFilter {
+                    includes('dev main release-*')
+                    excludes('')
+                  }
+                }
+              }
+            }
+            // build branches on change and build newly pushed tags (tags are not built by default)
+            buildStrategies {
+              buildRegularBranches()
+              buildTags {
+                atLeastDays('-1')
+                atMostDays('7')
+              }
+            }
+          }
+        }
+        factory {
+          workflowBranchProjectFactory {
+            scriptPath('Jenkinsfile')
+          }
+        }
+        // GitHub cannot reach a webhook on 127.0.0.1 -> scan the repository every minute
+        triggers {
+          periodicFolderTrigger {
+            interval('1m')
+          }
+        }
+        orphanedItemStrategy {
+          discardOldItems {
+            numToKeep(10)
+          }
+        }
+      }

@@ -1,0 +1,62 @@
+# Project 2 infrastructure: MLflow tracking server + model registry, Jenkins, local SMTP catcher.
+# All names start with "p2-" so nothing collides with the other projects on this computer.
+# All UIs are published on 127.0.0.1 only.
+#   docker compose -p p2 up -d --build
+name: p2
+
+services:
+  p2-mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.1
+    container_name: p2-mlflow
+    restart: unless-stopped
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000 --workers 1
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts --serve-artifacts
+      --allowed-hosts localhost:*,127.0.0.1:*,p2-mlflow:*,p2-mlflow
+    environment:
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"   # background job workers are not needed (saves ~300 MB)
+    ports: ["127.0.0.1:5002:5000"]
+    volumes: ["p2-mlflow-data:/mlflow"]
+    mem_limit: 700m
+    networks: [p2-net]
+
+  p2-mailpit:
+    image: axllent/mailpit:v1.35.1
+    container_name: p2-mailpit
+    restart: unless-stopped
+    ports: ["127.0.0.1:8025:8025"]      # web UI; SMTP 1025 is only reachable inside p2-net
+    mem_limit: 64m
+    networks: [p2-net]
+
+  p2-jenkins:
+    build:
+      context: .
+      dockerfile: jenkins/Dockerfile
+    image: p2-jenkins:local
+    container_name: p2-jenkins
+    restart: unless-stopped
+    depends_on: [p2-mlflow, p2-mailpit]
+    environment:
+      P2_GIT_REPO: https://github.com/umer227/mlops-project-2.git
+      MLFLOW_TRACKING_URI: http://p2-mlflow:5000
+      P2_NOTIFY_EMAIL: mlops-team@mlops.local
+      SMTP_HOST: p2-mailpit
+      SMTP_PORT: "1025"
+    ports:
+      - "127.0.0.1:8092:8080"            # Jenkins UI
+      - "127.0.0.1:5210:5210"            # prod model API - heart disease
+      - "127.0.0.1:5211:5211"            # prod model API - Boston housing
+    volumes: ["p2-jenkins-home:/var/jenkins_home"]
+    mem_limit: 2g
+    networks: [p2-net]
+
+volumes:
+  p2-mlflow-data:
+    name: p2-mlflow-data
+  p2-jenkins-home:
+    name: p2-jenkins-home
+
+networks:
+  p2-net:
+    name: p2-net
