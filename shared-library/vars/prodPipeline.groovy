@@ -20,7 +20,10 @@ def call(Map cfg = [:]) {
         }
         stages {
             stage('Load the model (Challenger-post-test alias)') {
-                steps { runPy "${promote} --step load" }
+                steps {
+                    resetWork()
+                    runPy "${promote} --step load"
+                }
             }
             stage('Log and Register the model (alias Champion)') {
                 steps { runPy promote }

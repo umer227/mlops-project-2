@@ -17,7 +17,10 @@ def call(Map cfg = [:]) {
         }
         stages {
             stage('Data Ingest') {
-                steps { runPy "ingest.py --dataset ${Settings.DATASETS}" }
+                steps {
+                    resetWork()
+                    runPy "ingest.py --dataset ${Settings.DATASETS}"
+                }
             }
             stage('Model Train') {
                 steps { runPy "train.py --dataset ${Settings.DATASETS} --env dev" }

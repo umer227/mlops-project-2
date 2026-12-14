@@ -9,10 +9,8 @@ def call(Map args = [:]) {
     String to = args.to ?: (env.P2_NOTIFY_EMAIL ?: 'mlops-team@mlops.local')
     String pipelineName = args.pipeline ?: 'unknown'
     String stageName = args.stage ?: (env.STAGE_NAME ?: 'unknown')
-    String results = sh(returnStdout: true, script: """
-        for f in work/state/${pipelineName}-*.json; do
-          [ -f "\$f" ] && echo "--- \$(basename \$f)" && cat "\$f"
-        done; true""").trim()
+    String python = env.P2_PYTHON ?: '/opt/venv/bin/python'
+    String results = sh(returnStdout: true, script: "P2_WORK_DIR=work ${python} src/report_state.py --env ${pipelineName} || true").trim()
     String body = """\
 The ${pipelineName.toUpperCase()} pipeline FAILED.
 
@@ -26,7 +24,7 @@ MLflow:         http://127.0.0.1:5002
 
 The model was NOT registered / promoted.
 
-Model test results (work/state):
+Model test results of this build:
 ${results ?: '(none)'}
 
 -- Jenkins (p2-jenkins), shared library p2-shared-lib
