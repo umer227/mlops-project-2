@@ -1,0 +1,41 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# pipeline work directories (datasets, state, model server logs)
+work/
+work-local/
+data/
+*.csv
+mlruns/
+mlartifacts/
+
+# model binaries
+*.pkl
+*.joblib
+*.skops
+*.onnx
+
+# secrets / local state (never commit)
+.env
+.env.*
+*.pem
+*.key
+kubeconfig*
+.kube/
+*.tfstate
+*.tfstate.*
+.terraform/
+secrets/
+
+# report build intermediates and Office lock files
+docs/report/_img/
+~$*
+
+# editors / OS
+.vscode/
+.idea/
+Thumbs.db
