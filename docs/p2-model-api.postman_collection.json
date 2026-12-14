@@ -1,0 +1,66 @@
+{
+  "info": {
+    "name": "MLOps Project 2 - MLflow model APIs (prod Champion) + MLflow registry",
+    "description": "REST APIs started by the prod pipeline (mlflow models serve) and a few MLflow tracking-server calls. All on 127.0.0.1 of the demo laptop.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "heart_api", "value": "http://127.0.0.1:5210"},
+    {"key": "boston_api", "value": "http://127.0.0.1:5211"},
+    {"key": "mlflow", "value": "http://127.0.0.1:5002"}
+  ],
+  "item": [
+    {
+      "name": "Heart disease - ping",
+      "request": {"method": "GET", "url": "{{heart_api}}/ping"}
+    },
+    {
+      "name": "Heart disease - version",
+      "request": {"method": "GET", "url": "{{heart_api}}/version"}
+    },
+    {
+      "name": "Heart disease - predict (2 patients)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "url": "{{heart_api}}/invocations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dataframe_split\": {\n    \"columns\": [\"age\", \"sex\", \"chest\", \"resting_blood_pressure\", \"serum_cholestoral\", \"fasting_blood_sugar\", \"resting_electrocardiographic_results\", \"maximum_heart_rate_achieved\", \"exercise_induced_angina\", \"oldpeak\", \"slope\", \"number_of_major_vessels\", \"thal\"],\n    \"data\": [[70, 1, 4, 130, 322, 0, 2, 109, 0, 2.4, 2, 3, 3], [45, 0, 2, 120, 200, 0, 0, 170, 0, 0.0, 1, 0, 3]]\n  }\n}"
+        }
+      },
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('status 200', () => pm.response.to.have.status(200));",
+        "pm.test('two predictions 0/1', () => { const p = pm.response.json().predictions; pm.expect(p.length).to.eql(2); p.forEach(v => pm.expect([0,1]).to.include(v)); });"
+      ]}}]
+    },
+    {
+      "name": "Boston housing - ping",
+      "request": {"method": "GET", "url": "{{boston_api}}/ping"}
+    },
+    {
+      "name": "Boston housing - predict (2 houses)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "url": "{{boston_api}}/invocations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dataframe_split\": {\n    \"columns\": [\"CRIM\", \"ZN\", \"INDUS\", \"CHAS\", \"NOX\", \"RM\", \"AGE\", \"DIS\", \"RAD\", \"TAX\", \"PTRATIO\", \"B\", \"LSTAT\"],\n    \"data\": [[0.00632, 18, 2.31, 0, 0.538, 6.575, 65.2, 4.09, 1, 296, 15.3, 396.9, 4.98], [15.0, 0, 18.1, 0, 0.7, 5.5, 95, 1.6, 24, 666, 20.2, 350, 25.0]]\n  }\n}"
+        }
+      },
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('status 200', () => pm.response.to.have.status(200));",
+        "pm.test('two predictions', () => pm.expect(pm.response.json().predictions.length).to.eql(2));"
+      ]}}]
+    },
+    {
+      "name": "MLflow - Champion version of the heart model",
+      "request": {"method": "GET", "url": "{{mlflow}}/api/2.0/mlflow/registered-models/alias?name=p2-heart-disease-classifier&alias=Champion"}
+    },
+    {
+      "name": "MLflow - Challenger-post-test version of the Boston model",
+      "request": {"method": "GET", "url": "{{mlflow}}/api/2.0/mlflow/registered-models/alias?name=p2-boston-housing-classifier&alias=Challenger-post-test"}
+    }
+  ]
+}
