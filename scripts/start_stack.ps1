@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $project = Split-Path $PSScriptRoot -Parent
 Push-Location $project
 try {
-    cmd /c "docker compose up -d --build 2>&1"
+    cmd /c "docker compose up -d --quiet-build --quiet-pull 2>&1"
     if ($LASTEXITCODE) { throw 'docker compose up failed' }
     foreach ($svc in @(@{n='MLflow'; u='http://127.0.0.1:5002/health'},
                        @{n='Mailpit'; u='http://127.0.0.1:8025/readyz'},

@@ -1,7 +1,7 @@
 """Build the assignment report (DOCX, then PDF through Microsoft Word).
 
 Usage:  .venv\\Scripts\\python.exe docs\\tools\\build_report.py
-Output: docs\\report\\MLOps_Project_4_Fraud_Detection.docx / .pdf
+Output: docs\\report\\MLOps_Project_2_MLOps_Deployment.docx / .pdf
 """
 import sys
 from pathlib import Path
@@ -22,7 +22,7 @@ TRIMMED = OUT / "_img"
 sys.path.insert(0, str(DOCS))
 import report_content as C  # noqa: E402
 
-NAME = "MLOps_Project_4_Fraud_Detection"
+NAME = "MLOps_Project_2_MLOps_Deployment"
 # browser screenshots are listed here; everything else is a PowerShell console window
 WEB_SHOTS = set()   # browser screenshots are named web_*.png
 

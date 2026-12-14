@@ -1,0 +1,1 @@
+(()=>{const c=document.querySelector('button[aria-label="Close"]'); if(c) c.click(); const m=[...document.querySelectorAll('button,div,span,label')].find(e=>e.children.length==0&&e.textContent.trim()=='Model training'); if(m) m.click(); return (c?'closed ':'')+(m?'mt':'')})()

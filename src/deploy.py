@@ -40,6 +40,12 @@ def stop(ds: str, env: str):
     if not pid_file.exists():
         return
     pid = int(pid_file.read_text())
+    cmdline = Path(f"/proc/{pid}/cmdline")
+    if os.name != "nt" and (not cmdline.exists() or b"mlflow" not in cmdline.read_bytes()):
+        # stale pid file (e.g. the container was restarted): never kill an unrelated process
+        print(f"  no running {env} model server of {ds} (stale pid {pid})")
+        pid_file.unlink(missing_ok=True)
+        return
     try:
         if os.name == "nt":       # local Windows run: kill the whole process tree
             subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
