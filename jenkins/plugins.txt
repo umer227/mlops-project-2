@@ -1,0 +1,12 @@
+workflow-aggregator
+workflow-multibranch
+git
+pipeline-groovy-lib
+basic-branch-build-strategies
+configuration-as-code
+job-dsl
+mailer
+pipeline-stage-view
+pipeline-graph-view
+timestamper
+ws-cleanup

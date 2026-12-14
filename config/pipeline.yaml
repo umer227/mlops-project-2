@@ -1,0 +1,57 @@
+# Central configuration of the ML part of all three pipelines (dev, pre-prod, prod).
+# Changing a value here and pushing to "dev" is enough to change the pipeline behaviour.
+
+mlflow:
+  # overridden by the MLFLOW_TRACKING_URI environment variable (Jenkins: http://p2-mlflow:5000)
+  tracking_uri: http://127.0.0.1:5002
+  experiments:
+    dev: p2-dev
+    preprod: p2-preprod
+    prod: p2-prod
+
+datasets:
+  heart:
+    title: Heart disease (OpenML heart-statlog)
+    openml_id: 53
+    target: class
+    positive_label: present          # 1 = heart disease present
+    registered_model: p2-heart-disease-classifier
+  boston:
+    title: Boston house prices (OpenML boston)
+    openml_id: 531
+    target: MEDV
+    binarize: median                 # 1 = house value above the median price
+    registered_model: p2-boston-housing-classifier
+
+split:
+  test_size: 0.2
+  random_state: 42
+
+models:
+  random_forest:
+    n_estimators: 200
+    max_depth: 6
+    min_samples_leaf: 2
+    random_state: 42
+  logistic_regression:
+    C: 1.0
+    max_iter: 2000
+
+# Model Test stage: the deployed model must reach these values on the hold-out test set
+quality_gate:
+  min_accuracy: 0.75
+  min_f1: 0.70
+  max_latency_ms: 3000
+
+# MLflow model registry aliases used by the three pipelines (slides 3-5)
+aliases:
+  dev: Challenger
+  preprod_pre_test: Challenger-pre-test
+  preprod_post_test: Challenger-post-test
+  prod: Champion
+
+# ports of the MLflow model servers (inside the Jenkins container)
+serving:
+  dev:     {heart: 5110, boston: 5111}
+  preprod: {heart: 5120, boston: 5121}
+  prod:    {heart: 5210, boston: 5211}   # published on 127.0.0.1 of the host
